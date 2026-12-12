@@ -3,1538 +3,955 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pixel Quest</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pixel Quest 3.0</title>
 <style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101b2c;color:#fff;font-family:monospace}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+#hud{display:none;position:absolute;top:12px;left:12px;right:12px;justify-content:space-between;align-items:flex-start}
+.hudbox,.pixel-panel,.pixel-button{
+ border:3px solid #192a3d;
+ box-shadow:inset -3px -3px #314b60,inset 3px 3px #8295a0,4px 4px 0 #111b2a;
+ background:#354d62;
+ color:white;
+ font-family:monospace;
+ image-rendering:pixelated
 }
-
-body {
-    background: #142238;
-    color: white;
-    font-family: Arial, sans-serif;
-    overflow: hidden;
+.hudbox{padding:10px 13px;font-size:13px;line-height:1.7}
+.hudright{display:flex;gap:8px;align-items:flex-start}
+.pixel-button{padding:13px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+.pixel-button:hover{background:#547c78;color:#fff6ad}
+.pixel-button:active{transform:translate(2px,2px);box-shadow:inset 2px 2px #192a3d}
+.green{background:#43845e}
+.gold{background:#9a7434}
+.red{background:#914d4d}
+#overlay{
+ position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+ background:rgba(8,17,29,.68);pointer-events:auto;padding:15px;overflow:auto
 }
-
-#game {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    image-rendering: pixelated;
+.pixel-panel{
+ width:min(540px,100%);max-height:92vh;overflow:auto;padding:25px;
+ text-align:center;background:#263d52;
 }
-
-#hud {
-    position: fixed;
-    top: 18px;
-    left: 20px;
-    right: 20px;
-    display: none;
-    justify-content: space-between;
-    align-items: center;
-    pointer-events: none;
-    z-index: 5;
-}
-
-.hud-group {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-
-.hud-item {
-    background: rgba(15, 30, 45, .78);
-    border: 1px solid rgba(255,255,255,.2);
-    border-radius: 12px;
-    padding: 11px 16px;
-    font-weight: bold;
-    font-size: 14px;
-    backdrop-filter: blur(8px);
-}
-
-#pauseBtn {
-    pointer-events: auto;
-    cursor: pointer;
-    color: white;
-    border: 1px solid rgba(255,255,255,.2);
-    background: rgba(15,30,45,.8);
-    border-radius: 12px;
-    padding: 11px 17px;
-    font-size: 16px;
-}
-
-#overlay {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(9, 20, 35, .60);
-    z-index: 10;
-    padding: 20px;
-    backdrop-filter: blur(5px);
-}
-
-.panel {
-    width: min(480px, 100%);
-    padding: 38px 32px;
-    border-radius: 24px;
-    background: linear-gradient(145deg, #243c52, #152b3e);
-    border: 2px solid rgba(255,255,255,.16);
-    box-shadow: 0 25px 80px rgba(0,0,0,.4);
-    text-align: center;
-}
-
-.logo {
-    font-size: clamp(38px, 8vw, 62px);
-    font-weight: 1000;
-    letter-spacing: -3px;
-    color: #8cf0a7;
-    text-shadow: 0 5px 0 #347b62;
-    margin-bottom: 8px;
-}
-
-.subtitle {
-    color: #b6cbd6;
-    line-height: 1.6;
-    margin-bottom: 25px;
-}
-
-.panel h2 {
-    font-size: 30px;
-    margin-bottom: 12px;
-    color: #8cf0a7;
-}
-
-.menu-btn {
-    display: block;
-    width: 100%;
-    padding: 15px;
-    margin-top: 12px;
-    border: none;
-    border-radius: 12px;
-    font-size: 17px;
-    font-weight: bold;
-    cursor: pointer;
-    color: #142c3c;
-    background: #8cf0a7;
-    transition: transform .15s, background .15s;
-}
-
-.menu-btn:hover {
-    transform: translateY(-2px);
-    background: #b2ffc3;
-}
-
-.menu-btn.secondary {
-    background: #405b70;
-    color: white;
-}
-
-.menu-btn.secondary:hover {
-    background: #55758e;
-}
-
-.small {
-    color: #9db6c7;
-    font-size: 13px;
-    margin-top: 20px;
-    line-height: 1.7;
-}
-
-#mobileControls {
-    position: fixed;
-    bottom: 20px;
-    left: 20px;
-    right: 20px;
-    display: none;
-    justify-content: space-between;
-    z-index: 6;
-    pointer-events: none;
-}
-
-.mobile-group {
-    display: flex;
-    gap: 12px;
-}
-
-.mobile-btn {
-    width: 65px;
-    height: 65px;
-    border-radius: 17px;
-    border: 1px solid rgba(255,255,255,.25);
-    background: rgba(20,40,60,.75);
-    color: white;
-    font-size: 25px;
-    font-weight: bold;
-    pointer-events: auto;
-    touch-action: none;
-    user-select: none;
-}
-
-.mobile-btn:active {
-    background: #8cf0a7;
-    color: #142c3c;
-}
-
-#jumpBtn {
-    width: 85px;
-    background: rgba(56,160,108,.85);
-    font-size: 14px;
-}
-
-@media (pointer: coarse) {
-    #mobileControls {
-        display: flex;
-    }
-}
-
-@media(max-width:500px) {
-    .panel {
-        padding: 28px 20px;
-    }
-
-    .hud-item {
-        padding: 8px 10px;
-        font-size: 12px;
-    }
-
-    #hud {
-        top: 10px;
-        left: 10px;
-        right: 10px;
-    }
+.logo{font-size:clamp(32px,7vw,58px);font-weight:1000;line-height:1.2;color:#a7f17f;text-shadow:4px 4px #326449;margin:8px 0 14px;letter-spacing:-3px}
+.subtitle{font-size:13px;line-height:1.9;color:#c4d6db;margin:12px 0 22px}
+.menu-buttons{display:grid;gap:12px;margin:20px 0}
+.menu-buttons.two{grid-template-columns:1fr 1fr}
+.section-title{color:#b7f18b;font-size:18px;margin:15px 0}
+.small{font-size:11px;color:#b4c7d0;line-height:1.8}
+.pixel-card{border:2px solid #61798b;background:#1b3043;padding:12px;text-align:left;font-size:12px;line-height:1.8}
+#mobile{display:none;position:fixed;bottom:15px;left:15px;right:15px;justify-content:space-between;pointer-events:none}
+.touchgroup{display:flex;gap:10px}
+.touch{pointer-events:auto;touch-action:none;width:65px;height:65px;background:#354d62;color:white;border:3px solid #192a3d;box-shadow:inset 3px 3px #8295a0;font: bold 23px monospace}
+#jumpBtn{width:85px;background:#43845e;font-size:13px}
+@media(pointer:coarse){#mobile{display:flex}}
+@media(max-width:520px){
+ .pixel-panel{padding:18px}
+ .hudbox{font-size:10px;padding:7px}
+ .pixel-button{font-size:12px;padding:11px}
 }
 </style>
 </head>
-
 <body>
+<canvas id="game" width="480" height="270"></canvas>
 
-<canvas id="game"></canvas>
-
-<div id="hud">
-    <div class="hud-group">
-        <div class="hud-item" id="levelDisplay">LEVEL 1</div>
-        <div class="hud-item" id="coinDisplay">🪙 0</div>
-    </div>
-    <div class="hud-group">
-        <div class="hud-item" id="deathDisplay">Deaths: 0</div>
-        <button id="pauseBtn" onclick="pauseGame()">Ⅱ</button>
-    </div>
+<div id="ui">
+ <div id="hud">
+  <div class="hudbox">
+   <div id="levelText">LEVEL 1</div>
+   <div id="coinText">COINS: 0</div>
+   <div id="checkpointText">CHECKPOINT: NONE</div>
+  </div>
+  <div class="hudright">
+   <div class="hudbox" id="deathText">DEATHS: 0</div>
+   <button class="pixel-button" onclick="pauseGame()">Ⅱ</button>
+  </div>
+ </div>
 </div>
 
-<div id="overlay">
-    <div class="panel" id="panel">
-        <div class="logo">PIXEL QUEST</div>
-        <p class="subtitle">
-            Explore beautiful worlds, collect coins,
-            overcome obstacles, and reach the finish!
-        </p>
-        <button class="menu-btn" onclick="startGame()">
-            ▶ PLAY
-        </button>
-        <p class="small">
-            10 unique levels · Collect coins · Explore the world
-            <br>
-            Move: A/D or Arrow Keys · Jump: SPACE or W
-        </p>
-    </div>
+<div id="mobile">
+ <div class="touchgroup">
+  <button class="touch" id="leftBtn">◀</button>
+  <button class="touch" id="rightBtn">▶</button>
+ </div>
+ <button class="touch" id="jumpBtn">JUMP</button>
 </div>
 
-<div id="mobileControls">
-    <div class="mobile-group">
-        <button class="mobile-btn" id="leftBtn">←</button>
-        <button class="mobile-btn" id="rightBtn">→</button>
-    </div>
-    <button class="mobile-btn" id="jumpBtn">JUMP</button>
-</div>
+<div id="overlay"><div class="pixel-panel" id="panel"></div></div>
 
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+// ==================================================
+// PIXEL QUEST 3.0
+// One-file browser game
+// ==================================================
 
-let W = innerWidth;
-let H = innerHeight;
-let DPR = Math.min(devicePixelRatio || 1, 2);
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const SW=480,SH=270;
+const WORLD=1800;
+const GRAVITY=.28;
 
-function resize() {
-    W = innerWidth;
-    H = innerHeight;
-    DPR = Math.min(devicePixelRatio || 1, 2);
+let state="menu",levelIndex=0,time=0,deaths=0;
+let cameraX=0,cameraY=0,particles=[];
+let totalRunCoins=0,checkpointName="NONE";
+let audio=null,muted=false;
 
-    canvas.width = Math.round(W * DPR);
-    canvas.height = Math.round(H * DPR);
-    canvas.style.width = W + "px";
-    canvas.style.height = H + "px";
+const keys={left:false,right:false,jump:false,jumpPressed:false};
 
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-
-addEventListener("resize", resize);
-resize();
-
-// --------------------------------------------------
-// GAME SETTINGS
-// --------------------------------------------------
-
-const WORLD = 2400;
-const FLOOR = 650;
-const GRAVITY = 0.65;
-
-let state = "menu";
-let levelIndex = 0;
-let deaths = 0;
-let totalCoins = 0;
-let cameraX = 0;
-let cameraY = 0;
-let time = 0;
-let particles = [];
-
-const keys = {
-    left: false,
-    right: false,
-    jump: false,
-    jumpPressed: false
-};
-
-const player = {
-    x: 65,
-    y: 400,
-    w: 36,
-    h: 50,
-    vx: 0,
-    vy: 0,
-    speed: 5.0,
-    jumpPower: 14.2,
-    grounded: false,
-    facing: 1,
-    walk: 0,
-    squish: 0,
-    invincible: 0
-};
-
-// --------------------------------------------------
-// LEVEL CREATION
-// --------------------------------------------------
-
-function platform(x, y, w, type = "grass") {
-    return {x, y, w, h: 28, type};
-}
-
-function spike(x, y, w = 45) {
-    return {x, y, w};
-}
-
-function coin(x, y) {
-    return {x, y, taken: false, phase: Math.random() * 6};
-}
-
-function createLevel(name, theme, platforms, hazards, coins, goal = 2260) {
-    return {
-        name,
-        theme,
-        platforms,
-        hazards,
-        coins: coins.map(c => coin(c[0], c[1])),
-        goal
-    };
-}
-
-const levels = [
-
-createLevel("Sunny Meadows", "meadow", [
-    platform(0,650,480),
-    platform(570,650,370),
-    platform(1030,650,400),
-    platform(1510,650,390),
-    platform(1980,650,420),
-    platform(250,530,130),
-    platform(480,450,140,"wood"),
-    platform(760,520,130),
-    platform(1050,460,150),
-    platform(1310,530,130,"wood"),
-    platform(1600,450,150),
-    platform(1850,520,130)
-], [
-    spike(350,620),
-    spike(700,620),
-    spike(1170,620),
-    spike(1700,620)
-], [
-    [170,590],[290,485],[510,405],[630,590],
-    [820,475],[1100,415],[1380,485],
-    [1650,405],[1900,475],[2140,590]
-]),
-
-createLevel("The Wooden Crossing", "forest", [
-    platform(0,650,250),
-    platform(350,650,300),
-    platform(760,650,240),
-    platform(1110,650,300),
-    platform(1510,650,250),
-    platform(1850,650,550),
-    platform(230,540,130,"wood"),
-    platform(430,480,180,"wood"),
-    platform(650,420,150,"wood"),
-    platform(900,500,180,"wood"),
-    platform(1160,440,180,"wood"),
-    platform(1400,500,170,"wood"),
-    platform(1630,430,160,"wood"),
-    platform(1820,520,130,"wood")
-], [
-    spike(110,620),spike(480,620),
-    spike(820,620),spike(1260,620),
-    spike(1600,620)
-], [
-    [150,590],[275,495],[480,435],[710,375],
-    [950,455],[1210,395],[1450,455],
-    [1670,385],[1900,475],[2100,590]
-]),
-
-createLevel("Crystal Caverns", "cave", [
-    platform(0,650,300,"stone"),
-    platform(390,650,280,"stone"),
-    platform(770,650,300,"stone"),
-    platform(1170,650,300,"stone"),
-    platform(1570,650,250,"stone"),
-    platform(1910,650,490,"stone"),
-    platform(210,510,130,"stone"),
-    platform(460,430,140,"stone"),
-    platform(700,520,130,"stone"),
-    platform(920,400,150,"stone"),
-    platform(1200,490,140,"stone"),
-    platform(1430,410,150,"stone"),
-    platform(1680,510,130,"stone"),
-    platform(1900,440,140,"stone")
-], [
-    spike(160,620),spike(500,620),
-    spike(870,620),spike(1290,620),
-    spike(1650,620)
-], [
-    [100,590],[245,465],[500,385],[740,475],
-    [970,355],[1250,445],[1480,365],
-    [1730,465],[1950,395],[2160,590]
-]),
-
-createLevel("Mushroom Forest", "forest", [
-    platform(0,650,350),
-    platform(470,650,260),
-    platform(850,650,270),
-    platform(1240,650,300),
-    platform(1670,650,730),
-    platform(250,510,140),
-    platform(480,430,140,"wood"),
-    platform(720,510,150),
-    platform(970,420,140,"wood"),
-    platform(1200,510,150),
-    platform(1450,420,150),
-    platform(1690,510,150),
-    platform(1930,420,150)
-], [
-    spike(260,620),spike(550,620),
-    spike(940,620),spike(1330,620),
-    spike(1770,620)
-], [
-    [130,590],[290,465],[520,385],[770,465],
-    [1010,375],[1250,465],[1500,375],
-    [1740,465],[1980,375],[2200,590]
-]),
-
-createLevel("Desert Ruins", "desert", [
-    platform(0,650,300,"sand"),
-    platform(410,650,300,"sand"),
-    platform(810,650,260,"sand"),
-    platform(1180,650,300,"sand"),
-    platform(1580,650,300,"sand"),
-    platform(1980,650,420,"sand"),
-    platform(250,530,130,"stone"),
-    platform(480,450,150,"stone"),
-    platform(730,520,130,"stone"),
-    platform(950,420,150,"stone"),
-    platform(1200,500,150,"stone"),
-    platform(1460,420,150,"stone"),
-    platform(1710,510,130,"stone"),
-    platform(1920,430,150,"stone")
-], [
-    spike(160,620),spike(530,620),
-    spike(890,620),spike(1270,620),
-    spike(1690,620)
-], [
-    [100,590],[285,485],[520,405],[770,475],
-    [990,375],[1240,455],[1500,375],
-    [1740,465],[1960,385],[2180,590]
-]),
-
-createLevel("Cloud Kingdom", "sky", [
-    platform(0,650,260),
-    platform(370,650,230),
-    platform(720,650,220),
-    platform(1070,650,230),
-    platform(1420,650,220),
-    platform(1770,650,630),
-    platform(220,520,130,"wood"),
-    platform(440,440,130,"wood"),
-    platform(660,350,140,"wood"),
-    platform(900,440,140,"wood"),
-    platform(1130,340,140,"wood"),
-    platform(1370,440,140,"wood"),
-    platform(1600,350,140,"wood"),
-    platform(1850,450,150,"wood")
-], [
-    spike(120,620),spike(450,620),
-    spike(800,620),spike(1150,620),
-    spike(1500,620)
-], [
-    [110,590],[270,475],[490,395],[710,305],
-    [950,395],[1180,295],[1420,395],
-    [1650,305],[1900,405],[2130,590]
-]),
-
-createLevel("The Ancient Bridge", "forest", [
-    platform(0,650,300),
-    platform(410,650,230),
-    platform(760,650,230),
-    platform(1110,650,230),
-    platform(1460,650,230),
-    platform(1810,650,590),
-    platform(260,520,150,"wood"),
-    platform(450,450,180,"wood"),
-    platform(690,390,180,"wood"),
-    platform(940,450,180,"wood"),
-    platform(1190,380,180,"wood"),
-    platform(1450,450,180,"wood"),
-    platform(1710,390,180,"wood"),
-    platform(1930,490,150,"wood")
-], [
-    spike(150,620),spike(500,620),
-    spike(840,620),spike(1200,620),
-    spike(1550,620)
-], [
-    [100,590],[300,475],[490,405],[740,345],
-    [990,405],[1240,335],[1500,405],
-    [1760,345],[1980,445],[2200,590]
-]),
-
-createLevel("Frozen Peaks", "ice", [
-    platform(0,650,260,"ice"),
-    platform(360,650,220,"ice"),
-    platform(690,650,220,"ice"),
-    platform(1030,650,230,"ice"),
-    platform(1390,650,220,"ice"),
-    platform(1740,650,660,"ice"),
-    platform(180,510,140,"ice"),
-    platform(410,420,140,"ice"),
-    platform(650,500,140,"ice"),
-    platform(870,390,140,"ice"),
-    platform(1100,490,140,"ice"),
-    platform(1340,390,140,"ice"),
-    platform(1580,490,140,"ice"),
-    platform(1800,400,150,"ice")
-], [
-    spike(120,620),spike(430,620),
-    spike(760,620),spike(1100,620),
-    spike(1460,620)
-], [
-    [90,590],[210,465],[460,375],[700,455],
-    [920,345],[1150,445],[1390,345],
-    [1630,445],[1850,355],[2150,590]
-]),
-
-createLevel("Volcano Run", "volcano", [
-    platform(0,650,260,"stone"),
-    platform(370,650,240,"stone"),
-    platform(720,650,220,"stone"),
-    platform(1060,650,230,"stone"),
-    platform(1410,650,220,"stone"),
-    platform(1750,650,650,"stone"),
-    platform(200,510,130,"stone"),
-    platform(420,430,130,"stone"),
-    platform(650,350,140,"wood"),
-    platform(890,440,140,"stone"),
-    platform(1130,340,140,"wood"),
-    platform(1370,430,140,"stone"),
-    platform(1610,350,140,"wood"),
-    platform(1830,470,150,"stone")
-], [
-    spike(120,620),spike(440,620),
-    spike(780,620),spike(1120,620),
-    spike(1480,620),spike(1830,620)
-], [
-    [100,590],[230,465],[470,385],[700,305],
-    [940,395],[1180,295],[1420,385],
-    [1660,305],[1880,425],[2150,590]
-]),
-
-createLevel("The Final Adventure", "meadow", [
-    platform(0,650,250),
-    platform(350,650,220),
-    platform(670,650,210),
-    platform(990,650,210),
-    platform(1310,650,210),
-    platform(1630,650,210),
-    platform(1950,650,450),
-    platform(170,520,130,"wood"),
-    platform(390,440,140,"wood"),
-    platform(620,350,140),
-    platform(850,450,140,"wood"),
-    platform(1080,340,140),
-    platform(1320,440,140,"wood"),
-    platform(1550,350,140),
-    platform(1770,450,140,"wood"),
-    platform(1980,350,150)
-], [
-    spike(100,620),spike(410,620),
-    spike(730,620),spike(1050,620),
-    spike(1370,620),spike(1690,620),
-    spike(2040,620)
-], [
-    [80,590],[200,475],[440,395],[670,305],
-    [900,405],[1130,295],[1370,395],
-    [1600,305],[1820,405],[2040,305],[2200,590]
-])
-
+const skins=[
+ {name:"Explorer",cost:0,color:"#e9a94b",accent:"#4a9b75"},
+ {name:"Knight",cost:30,color:"#a9c4d8",accent:"#466b9b"},
+ {name:"Ninja",cost:55,color:"#4a526d",accent:"#b64b63"},
+ {name:"Golden",cost:100,color:"#ffd45b",accent:"#ad702a"},
+ {name:"Frost",cost:150,color:"#9be6f2",accent:"#548bc3"},
+ {name:"Royal",cost:220,color:"#c28bea",accent:"#7449a0"}
 ];
 
-// --------------------------------------------------
-// DECORATION
-// --------------------------------------------------
+let wallet=Number(localStorage.getItem("pq_wallet")||0);
+let unlocked=Number(localStorage.getItem("pq_unlocked")||1);
+let selectedSkin=Number(localStorage.getItem("pq_skin")||0);
+let owned=JSON.parse(localStorage.getItem("pq_owned")||"[0]");
+let collected=JSON.parse(localStorage.getItem("pq_collected")||"{}");
 
-function random(seed) {
-    let x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-    return x - Math.floor(x);
+const player={
+ x:45,y:450,w:13,h:18,vx:0,vy:0,
+ grounded:false,facing:1,walk:0,
+ invincible:0,checkpoint:{x:45,y:450},
+ bounce:0
+};
+
+function save(){
+ localStorage.setItem("pq_wallet",wallet);
+ localStorage.setItem("pq_unlocked",unlocked);
+ localStorage.setItem("pq_skin",selectedSkin);
+ localStorage.setItem("pq_owned",JSON.stringify(owned));
+ localStorage.setItem("pq_collected",JSON.stringify(collected));
 }
 
-function drawCloud(x, y, scale) {
-    ctx.fillStyle = "rgba(255,255,255,0.88)";
-    ctx.beginPath();
-    ctx.arc(x, y, 20 * scale, 0, Math.PI * 2);
-    ctx.arc(x + 22 * scale, y - 12 * scale, 25 * scale, 0, Math.PI * 2);
-    ctx.arc(x + 50 * scale, y, 19 * scale, 0, Math.PI * 2);
-    ctx.fill();
+function sound(freq=500,duration=.08,type="square"){
+ if(muted)return;
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+  const osc=audio.createOscillator(),gain=audio.createGain();
+  osc.type=type;osc.frequency.value=freq;
+  gain.gain.setValueAtTime(.045,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  osc.connect(gain);gain.connect(audio.destination);
+  osc.start();osc.stop(audio.currentTime+duration);
+ }catch(e){}
 }
 
-function drawTree(x, y, scale, seed) {
-    ctx.fillStyle = "#75472e";
-    ctx.fillRect(x - 7 * scale, y - 65 * scale, 14 * scale, 65 * scale);
-
-    const colors = ["#31834b","#3c9b50","#54aa59"];
-    ctx.fillStyle = colors[seed % 3];
-
-    ctx.beginPath();
-    ctx.arc(x, y - 75 * scale, 28 * scale, 0, Math.PI * 2);
-    ctx.arc(x - 18 * scale, y - 55 * scale, 21 * scale, 0, Math.PI * 2);
-    ctx.arc(x + 20 * scale, y - 55 * scale, 22 * scale, 0, Math.PI * 2);
-    ctx.fill();
+function music(){
+ if(muted||state!=="playing")return;
+ // Simple original synthesized background notes.
+ if(time%100===0){
+  const notes=[196,247,294,247,220,262,330,262];
+  sound(notes[Math.floor(time/100)%notes.length],.17,"triangle");
+ }
 }
 
-function drawFlower(x, y, seed) {
-    const colors = ["#ff7eb6","#fff17c","#bca0ff","#ffffff"];
+const P=(x,y,w,type="grass")=>({x,y,w,h:9,type,baseX:x,baseY:y});
+const C=(x,y)=>({x,y,got:false});
+const E=(x,y,min,max)=>({x,y,w:13,h:13,min,max,dir:1,alive:true});
+const T=(x,y)=>({x,y,w:24,h:8});
+const CP=(x,y,name)=>({x,y,name,active:false});
+const M=(x,y,w,range,speed)=>({x,y,w,h:9,type:"moving",baseX:x,range,speed});
+const B=(x,y,w)=>({x,y,w,h:9,type:"swing",baseX:x,baseY:y});
 
-    ctx.strokeStyle = "#33864c";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x,y);
-    ctx.lineTo(x,y-13);
-    ctx.stroke();
-
-    ctx.fillStyle = colors[seed % colors.length];
-
-    for (let i = 0; i < 4; i++) {
-        let a = i * Math.PI / 2;
-        ctx.beginPath();
-        ctx.arc(x + Math.cos(a)*4,y-15 + Math.sin(a)*4,4,0,Math.PI*2);
-        ctx.fill();
-    }
-
-    ctx.fillStyle = "#ffcf45";
-    ctx.beginPath();
-    ctx.arc(x,y-15,3,0,Math.PI*2);
-    ctx.fill();
+function makeLevel(name,theme,platforms,coins=[],hazards=[],tramps=[],enemies=[],checkpoints=[],extras={}){
+ return {
+  name,theme,platforms,coins:coins.map(([x,y])=>C(x,y)),
+  hazards,tramps,enemies,checkpoints,
+  secrets:extras.secrets||[],
+  goal:extras.goal||{x:1650,y:-790},
+  decorations:extras.decorations||[]
+ };
 }
 
-function drawBackground(theme) {
-    const palettes = {
-        meadow: ["#7ed6f5","#d9f6ff","#82c98b"],
-        forest: ["#5799a5","#b9dfba","#477e5c"],
-        cave: ["#263b65","#52618b","#253c56"],
-        desert: ["#eab16e","#ffe2a3","#c68b54"],
-        sky: ["#69b9f2","#e5f6ff","#a0d4ef"],
-        ice: ["#7bc8ec","#e4f8ff","#a5d9e9"],
-        volcano: ["#754d59","#e5a16b","#7b4340"]
-    };
+// Vertical climbing paths. Platforms are ordered from bottom to top.
 
-    let colors = palettes[theme] || palettes.meadow;
-
-    let gradient = ctx.createLinearGradient(0,0,0,H);
-    gradient.addColorStop(0,colors[0]);
-    gradient.addColorStop(1,colors[1]);
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0,0,W,H);
-
-    // Sun
-
-    ctx.fillStyle = theme === "volcano" ? "#ff9b56" : "#fff1a7";
-    ctx.beginPath();
-    ctx.arc(W * .82 - cameraX*.015, H*.16, 45, 0, Math.PI*2);
-    ctx.fill();
-
-    // Clouds
-
-    for (let i = 0; i < 9; i++) {
-        let x = ((i*330 - cameraX*.18 + time*.15) % (W+400) + W+400) % (W+400)-100;
-        let y = H*(.13 + random(i+levelIndex)*.22);
-        drawCloud(x,y,0.7 + random(i+20)*0.5);
-    }
-
-    // Distant mountains
-
-    ctx.fillStyle = colors[2];
-
-    for (let i=0;i<12;i++) {
-        let x = ((i*280-cameraX*.35) % (W+400)+W+400)%(W+400)-150;
-
-        ctx.beginPath();
-        ctx.moveTo(x,H*.77);
-        ctx.lineTo(x+140,H*.34+random(i+4)*80);
-        ctx.lineTo(x+290,H*.77);
-        ctx.fill();
-    }
-
-    // Background hills
-
-    ctx.fillStyle = theme === "cave" ? "#344d69" : colors[2];
-
-    for (let i=0;i<10;i++) {
-        let x = ((i*320-cameraX*.55)%(W+400)+W+400)%(W+400)-100;
-
-        ctx.beginPath();
-        ctx.ellipse(x,H*.9,190,90,0,Math.PI,Math.PI*2);
-        ctx.fill();
-    }
+function climbingLevel(name,theme,offset=0){
+ let platforms=[P(0,500,250)];
+ let coins=[],hazards=[],tramps=[],enemies=[],checkpoints=[];
+ const patterns=[
+  [80,230,115],[350,180,125],[170,100,140],
+  [420,30,120],[240,-50,135],[60,-145,120],
+  [350,-220,130],[160,-310,135],[420,-390,130],
+  [250,-470,150],[60,-555,130],[370,-630,150],
+  [180,-720,170]
+ ];
+ patterns.forEach((a,i)=>{
+  let x=(a[0]+offset*(i%3))%620+40;
+  let y=a[1];
+  platforms.push(P(x,y,a[2],i%4===0?"wood":i%4===1?"stone":"grass"));
+  coins.push([x+a[2]/2,y-25]);
+  if(i%3===1)hazards.push({x:x+20,y:y-8,w:24});
+  if(i%3===0)tramps.push(T(x+a[2]/2-12,y-8));
+  if(i===4||i===9)enemies.push(E(x+25,y-14,x,x+a[2]-15));
+  if(i===5||i===10)checkpoints.push(CP(x+40,y-12,"CHECKPOINT "+(i===5?1:2)));
+ });
+ // More coins and a moving platform
+ platforms.push(M(720,-275,85,85,.035));
+ platforms.push(B(900,-485,120));
+ coins.push([760,-300],[940,-510],[1000,-560]);
+ const secrets=[{x:1050,y:-650,w:130,h:75,coins:4,found:false}];
+ return makeLevel(name,theme,platforms,coins,hazards,tramps,enemies,checkpoints,{secrets});
 }
 
-function drawDecorations(theme) {
-    if (theme === "cave") {
-        for(let i=0;i<16;i++) {
-            let x = i*180-cameraX;
-            ctx.fillStyle = "#4ad8d0";
-            ctx.globalAlpha = .6;
-            ctx.beginPath();
-            ctx.moveTo(x,0);
-            ctx.lineTo(x+15,random(i+9)*65+25);
-            ctx.lineTo(x+30,0);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-        }
-        return;
-    }
+const levels=[
+ climbingLevel("Sunny Meadows","meadow",0),
+ climbingLevel("Whispering Woods","forest",50),
+ climbingLevel("Crystal Caverns","cave",100),
+ climbingLevel("Mushroom Kingdom","mushroom",160),
+ climbingLevel("Desert Ruins","desert",220),
+ climbingLevel("Cloud Kingdom","sky",280),
+ climbingLevel("Ancient Bridges","forest",340),
+ climbingLevel("Frozen Peaks","ice",400),
+ climbingLevel("Volcano Heights","volcano",460),
+ climbingLevel("The Final Adventure","castle",520)
+];
 
-    if (theme === "desert") {
-        for(let i=0;i<12;i++) {
-            let x = i*230-cameraX*.7;
-            ctx.fillStyle = "#367b5d";
-            ctx.fillRect(x, FLOOR-55, 9, 55);
-            ctx.fillRect(x-12,FLOOR-38,12,7);
-            ctx.fillRect(x+9,FLOOR-48,13,7);
-        }
-        return;
-    }
+// Adjust level variation and special features.
+levels[1].tramps.push(T(500,-120));
+levels[2].platforms.push(M(680,-560,95,100,.055));
+levels[3].secrets.push({x:850,y:-400,w:120,h:80,coins:5,found:false});
+levels[4].hazards.push({x:440,y:-230,w:40},{x:200,y:-570,w:40});
+levels[5].tramps.push(T(500,-340),T(300,-620));
+levels[6].platforms.push(B(950,-550,170));
+levels[7].tramps.push(T(450,-470));
+levels[8].hazards.push({x:460,y:-470,w:45},{x:250,y:-690,w:45});
+levels[9].tramps.push(T(350,-350),T(500,-680));
+levels[9].secrets.push({x:1000,y:-720,w:140,h:80,coins:8,found:false});
 
-    // Trees
+// ==================================================
+// UI SCREENS
+// ==================================================
 
-    if (theme === "forest" || theme === "meadow") {
-        for(let i=0;i<20;i++) {
-            let x = i*160-cameraX*.8;
-            drawTree(x,FLOOR-5,.7+random(i+levelIndex)*.5,i);
-        }
-    }
+const overlay=document.getElementById("overlay");
+const panel=document.getElementById("panel");
+const hud=document.getElementById("hud");
 
-    // Flowers
-
-    for(let i=0;i<65;i++) {
-        let x = i*65-cameraX*.95;
-        let y = FLOOR-3;
-
-        if (x > -30 && x < W+30) {
-            drawFlower(x,y,i+levelIndex);
-        }
-    }
-
-    if (theme === "ice") {
-        for(let i=0;i<12;i++) {
-            let x=i*190-cameraX*.7;
-            ctx.fillStyle="#e6fcff";
-            ctx.beginPath();
-            ctx.moveTo(x,FLOOR);
-            ctx.lineTo(x+25,FLOOR-55);
-            ctx.lineTo(x+50,FLOOR);
-            ctx.fill();
-        }
-    }
-
-    if (theme === "volcano") {
-        for(let i=0;i<16;i++) {
-            let x=i*145-cameraX*.6;
-            ctx.fillStyle="#ff9850";
-            ctx.globalAlpha=.7;
-            ctx.beginPath();
-            ctx.arc(x,FLOOR-10,4+random(i)*5,0,Math.PI*2);
-            ctx.fill();
-            ctx.globalAlpha=1;
-        }
-    }
+function screen(title,description,buttons,extra=""){
+ overlay.style.display="flex";
+ panel.innerHTML=`
+ <div class="logo" style="font-size:32px;letter-spacing:-2px">${title}</div>
+ <p class="subtitle">${description}</p>
+ <div class="menu-buttons">${buttons}</div>
+ ${extra}`;
 }
 
-// --------------------------------------------------
-// DRAWING PLATFORMS
-// --------------------------------------------------
-
-function drawPlatform(p) {
-    const x = p.x-cameraX;
-    const y = p.y-cameraY;
-
-    if(x+p.w < -20 || x > W+20) return;
-
-    if(p.type === "wood") {
-        ctx.fillStyle="#805333";
-        ctx.fillRect(x,y,p.w,p.h);
-
-        ctx.fillStyle="#b87d49";
-        ctx.fillRect(x,y,p.w,8);
-
-        // Wooden bridge planks
-
-        for(let i=0;i<p.w;i+=28) {
-            ctx.fillStyle = i%56===0 ? "#c38a53" : "#a76f42";
-            ctx.fillRect(x+i,y+8,25,p.h-8);
-
-            ctx.fillStyle="#6b432d";
-            ctx.fillRect(x+i+3,y+16,3,3);
-            ctx.fillRect(x+i+18,y+16,3,3);
-        }
-
-        // Bridge railing
-
-        if(p.w>100) {
-            ctx.strokeStyle="#70452e";
-            ctx.lineWidth=4;
-            ctx.beginPath();
-            ctx.moveTo(x,y-5);
-            ctx.lineTo(x+p.w,y-5);
-            ctx.stroke();
-
-            for(let i=0;i<=p.w;i+=35) {
-                ctx.fillStyle="#a76f42";
-                ctx.fillRect(x+i,y-12,5,20);
-            }
-        }
-
-        return;
-    }
-
-    const colors = {
-        grass:["#865337","#45a94e","#8be06e"],
-        stone:["#536274","#788a9d","#a9b6c2"],
-        sand:["#b88146","#e7bb71","#ffe0a1"],
-        ice:["#5b9fbd","#a5e6f5","#e0fbff"]
-    };
-
-    const c=colors[p.type]||colors.grass;
-
-    ctx.fillStyle=c[0];
-    ctx.fillRect(x,y,p.w,p.h);
-
-    ctx.fillStyle=c[1];
-    ctx.fillRect(x,y,p.w,9);
-
-    ctx.fillStyle=c[2];
-    ctx.fillRect(x+5,y,p.w-10,3);
-
-    // Details
-
-    for(let i=18;i<p.w;i+=42) {
-        ctx.fillStyle=c[0];
-        ctx.globalAlpha=.6;
-        ctx.fillRect(x+i,y+15,9,4);
-        ctx.globalAlpha=1;
-    }
+function button(label,action,style=""){
+ return `<button class="pixel-button ${style}" onclick="${action}">${label}</button>`;
 }
 
-function drawHazards(level) {
-    for(const s of level.hazards) {
-        const x=s.x-cameraX;
-        const y=s.y-cameraY;
-
-        if(x+s.w<0||x>W) continue;
-
-        for(let i=0;i<s.w;i+=19) {
-            ctx.fillStyle="#d74b51";
-            ctx.beginPath();
-            ctx.moveTo(x+i,y+30);
-            ctx.lineTo(x+i+9,y);
-            ctx.lineTo(x+i+19,y+30);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle="#ff9b91";
-            ctx.beginPath();
-            ctx.moveTo(x+i+9,y+3);
-            ctx.lineTo(x+i+14,y+25);
-            ctx.lineTo(x+i+9,y+22);
-            ctx.fill();
-        }
-    }
+function mainMenu(){
+ state="menu";
+ hud.style.display="none";
+ screen("PIXEL QUEST","A world of platforms, secrets, and adventures.",
+ button("▶ PLAY","startGame()","green")+
+ button("▦ LEVEL SELECT","levelSelect()")+
+ button("♙ CHARACTER SKINS","shop()")+
+ button("⚙ SOUND: "+(muted?"OFF":"ON"),"toggleMute()")+
+ button("HOW TO PLAY","helpMenu"),
+ `<p class="small">10 WORLDS · TRAMPOLINES · SECRETS · ENEMIES</p>`);
 }
 
-// --------------------------------------------------
-// COINS
-// --------------------------------------------------
-
-function drawCoins(level) {
-    for(const c of level.coins) {
-        if(c.taken) continue;
-
-        const x=c.x-cameraX;
-        const y=c.y-cameraY + Math.sin(time*.09+c.phase)*5;
-
-        if(x<-30||x>W+30) continue;
-
-        ctx.save();
-        ctx.translate(x,y);
-
-        let scale=.8+Math.abs(Math.sin(time*.06+c.phase))*.2;
-        ctx.scale(scale,1);
-
-        ctx.fillStyle="#d58b18";
-        ctx.beginPath();
-        ctx.arc(0,0,13,0,Math.PI*2);
-        ctx.fill();
-
-        ctx.fillStyle="#ffe16a";
-        ctx.beginPath();
-        ctx.arc(0,0,10,0,Math.PI*2);
-        ctx.fill();
-
-        ctx.fillStyle="#fff7bc";
-        ctx.fillRect(-3,-6,3,12);
-        ctx.fillRect(1,-6,3,3);
-
-        ctx.restore();
-    }
+function helpMenu(){
+ screen("HOW TO PLAY","Controls and game features",
+ `<div class="pixel-card">
+ <b>MOVE:</b> A / D or arrow keys<br>
+ <b>JUMP:</b> SPACE, W or UP<br>
+ <b>PAUSE:</b> ESC or pause button<br>
+ <b>TRAMPOLINES:</b> Land on the spring pads to bounce high.<br>
+ <b>CHECKPOINTS:</b> Touch the flag to save your respawn point.<br>
+ <b>COINS:</b> Collect them to unlock character skins.<br>
+ <b>SECRETS:</b> Explore hidden areas for bonus coins.
+ </div>`+button("BACK","mainMenu()"));
 }
 
-function collectCoins(level) {
-    for(const c of level.coins) {
-        if(c.taken) continue;
-
-        let dx=player.x+player.w/2-c.x;
-        let dy=player.y+player.h/2-c.y;
-
-        if(Math.hypot(dx,dy)<30) {
-            c.taken=true;
-            totalCoins++;
-            updateHUD();
-
-            for(let i=0;i<9;i++) {
-                particles.push({
-                    x:c.x,
-                    y:c.y,
-                    vx:(Math.random()-.5)*5,
-                    vy:(Math.random()-.5)*5-2,
-                    life:25,
-                    color:"#ffe16a"
-                });
-            }
-        }
-    }
+function startGame(){
+ levelIndex=0;deaths=0;totalRunCoins=0;
+ levels.forEach((l,i)=>{
+  l.coins.forEach((c,j)=>c.got=!!collected[i+"-"+j]);
+  l.secrets.forEach(s=>s.found=false);
+ });
+ resetPlayer(false);
+ state="playing";
+ overlay.style.display="none";
+ hud.style.display="flex";
+ updateHUD();
+ sound(550);
 }
 
-// --------------------------------------------------
-// PLAYER ANIMATION
-// --------------------------------------------------
-
-function drawPlayer() {
-    const x=player.x-cameraX;
-    const y=player.y-cameraY;
-
-    ctx.save();
-
-    ctx.translate(x+player.w/2,y+player.h/2);
-    ctx.scale(player.facing,1);
-
-    let bounce=0;
-
-    if(player.grounded && Math.abs(player.vx)>.5) {
-        bounce=Math.sin(player.walk)*2.5;
-    }
-
-    if(!player.grounded) {
-        bounce=-2;
-    }
-
-    // Shadow
-
-    ctx.fillStyle="rgba(0,0,0,.18)";
-    ctx.beginPath();
-    ctx.ellipse(0,player.h/2+4,15,4,0,0,Math.PI*2);
-    ctx.fill();
-
-    // Legs
-
-    let legMove=player.grounded ? Math.sin(player.walk)*5 : -3;
-
-    ctx.fillStyle="#d88939";
-    ctx.fillRect(-11,12+bounce,9,13+legMove*.3);
-    ctx.fillRect(3,12+bounce,9,13-legMove*.3);
-
-    ctx.fillStyle="#594333";
-    ctx.fillRect(-13,22+bounce+legMove*.3,12,5);
-    ctx.fillRect(3,22+bounce-legMove*.3,12,5);
-
-    // Body
-
-    ctx.fillStyle="#f2ad48";
-    ctx.fillRect(-15,-10+bounce,30,26);
-
-    ctx.fillStyle="#ffce68";
-    ctx.fillRect(-13,-9+bounce,26,17);
-
-    // Arms
-
-    ctx.fillStyle="#e99a42";
-    ctx.fillRect(-19,-5+bounce,5,17);
-    ctx.fillRect(14,-5+bounce,5,17);
-
-    // Head
-
-    ctx.fillStyle="#f7c38a";
-    ctx.fillRect(-13,-28+bounce,26,21);
-
-    ctx.fillStyle="#ffddb1";
-    ctx.fillRect(-11,-26+bounce,22,15);
-
-    // Hair
-
-    ctx.fillStyle="#70462f";
-    ctx.fillRect(-14,-31+bounce,28,8);
-    ctx.fillRect(-13,-34+bounce,22,5);
-    ctx.fillRect(-15,-26+bounce,5,8);
-
-    // Eye
-
-    ctx.fillStyle="#293a48";
-    ctx.fillRect(5,-21+bounce,4,5);
-
-    // Cheek
-
-    ctx.fillStyle="#ed9279";
-    ctx.fillRect(9,-14+bounce,4,3);
-
-    // Backpack
-
-    ctx.fillStyle="#367f65";
-    ctx.fillRect(-18,-7+bounce,5,17);
-
-    ctx.restore();
+function levelSelect(){
+ state="menu";
+ let html="";
+ for(let i=0;i<10;i++){
+  html+=button((i+1)+". "+levels[i].name+(i<unlocked?"":" 🔒"),
+    i<unlocked?"loadLevel("+i+")":"lockedLevel()",
+    i<unlocked?"green":"");
+ }
+ screen("WORLDS","Choose an unlocked adventure",html+button("BACK","mainMenu()"));
 }
 
-// --------------------------------------------------
-// PARTICLES
-// --------------------------------------------------
+function lockedLevel(){sound(150,.1);}
 
-function updateParticles() {
-    for(let i=particles.length-1;i>=0;i--) {
-        let p=particles[i];
-
-        p.x+=p.vx;
-        p.y+=p.vy;
-        p.vy+=.12;
-        p.life--;
-
-        if(p.life<=0) particles.splice(i,1);
-    }
+function shop(){
+ let html="";
+ skins.forEach((s,i)=>{
+  let status=owned.includes(i)?"OWNED":s.cost+" COINS";
+  let action=owned.includes(i)?"equipSkin("+i+")":"buySkin("+i+")";
+  html+=`<div class="pixel-card" style="margin:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px">
+   <span><span style="display:inline-block;width:15px;height:20px;background:${s.color};vertical-align:middle;margin-right:8px;border:2px solid ${s.accent}"></span>${s.name}<br><span class="small">${status}</span></span>
+   <button class="pixel-button" onclick="${action}">${selectedSkin===i?"SELECTED":owned.includes(i)?"EQUIP":"BUY"}</button>
+  </div>`;
+ });
+ screen("SKIN SHOP","Coins: "+wallet,html+button("BACK","mainMenu()"));
 }
 
-function drawParticles() {
-    for(const p of particles) {
-        ctx.globalAlpha=Math.max(0,p.life/25);
-        ctx.fillStyle=p.color;
-        ctx.fillRect(p.x-cameraX,p.y-cameraY,5,5);
-    }
-
-    ctx.globalAlpha=1;
+function buySkin(i){
+ if(wallet<skins[i].cost){sound(120);return;}
+ wallet-=skins[i].cost;
+ owned.push(i);
+ save();
+ sound(750);
+ shop();
 }
 
-// --------------------------------------------------
-// PLAYER PHYSICS
-// --------------------------------------------------
-
-function resetPlayer() {
-    player.x=65;
-    player.y=450;
-    player.vx=0;
-    player.vy=0;
-    player.grounded=false;
-    player.invincible=60;
-    cameraX=0;
-    cameraY=0;
+function equipSkin(i){
+ if(!owned.includes(i))return;
+ selectedSkin=i;save();sound(600);shop();
 }
 
-function die() {
-    deaths++;
-    updateHUD();
+function toggleMute(){muted=!muted;mainMenu();}
 
-    resetPlayer();
-
-    // Coins already collected remain collected.
+function pauseGame(){
+ if(state==="playing"){
+  state="paused";
+  screen("PAUSED","Your adventure is waiting.",
+   button("▶ RESUME","resumeGame()","green")+
+   button("↻ RESTART LEVEL","restartLevel()")+
+   button("LEVEL SELECT","levelSelect()")+
+   button("MAIN MENU","mainMenu()"));
+ }else if(state==="paused")resumeGame();
 }
 
-function updatePlayer(level) {
-    if(player.invincible>0) player.invincible--;
-
-    const oldY=player.y;
-
-    // Horizontal movement
-
-    if(keys.left) {
-        player.vx=-player.speed;
-        player.facing=-1;
-    } else if(keys.right) {
-        player.vx=player.speed;
-        player.facing=1;
-    } else {
-        player.vx*=.78;
-    }
-
-    player.x+=player.vx;
-
-    player.x=Math.max(0,Math.min(WORLD-player.w,player.x));
-
-    // Horizontal collision
-
-    for(const p of level.platforms) {
-        if(
-            player.x+player.w>p.x &&
-            player.x<p.x+p.w &&
-            player.y+player.h>p.y &&
-            player.y<p.y+p.h
-        ) {
-            if(player.vx>0) player.x=p.x-player.w;
-            if(player.vx<0) player.x=p.x+p.w;
-        }
-    }
-
-    // Gravity
-
-    player.vy+=GRAVITY;
-    player.vy=Math.min(player.vy,16);
-
-    if(keys.jumpPressed && player.grounded) {
-        player.vy=-player.jumpPower;
-        player.grounded=false;
-        player.squish=1;
-    }
-
-    keys.jumpPressed=false;
-
-    player.y+=player.vy;
-    player.grounded=false;
-
-    // Vertical platform collision
-
-    for(const p of level.platforms) {
-        if(
-            player.x+player.w>p.x &&
-            player.x<p.x+p.w &&
-            player.y+player.h>p.y &&
-            player.y<p.y+p.h
-        ) {
-            if(player.vy>=0 && oldY+player.h<=p.y+8) {
-                player.y=p.y-player.h;
-                player.vy=0;
-                player.grounded=true;
-            } else if(player.vy<0 && oldY>=p.y+p.h-5) {
-                player.y=p.y+p.h;
-                player.vy=0;
-            }
-        }
-    }
-
-    // Ground
-
-    if(player.y+player.h>FLOOR && level.platforms.some(p =>
-        player.x+player.w>p.x && player.x<p.x+p.w &&
-        p.y===FLOOR
-    )) {
-        player.y=FLOOR-player.h;
-        player.vy=0;
-        player.grounded=true;
-    }
-
-    // Animation
-
-    if(player.grounded && Math.abs(player.vx)>.5) {
-        player.walk+=.22;
-    }
-
-    // Hazards
-
-    if(player.invincible===0) {
-        for(const s of level.hazards) {
-            if(
-                player.x+player.w-6>s.x &&
-                player.x+6<s.x+s.w &&
-                player.y+player.h>s.y+10 &&
-                player.y<s.y+30
-            ) {
-                die();
-                return;
-            }
-        }
-    }
-
-    // Falling
-
-    if(player.y>H+WORLD/2 || player.y>900) {
-        die();
-        return;
-    }
-
-    // Coins
-
-    collectCoins(level);
-
-    // Goal
-
-    if(player.x+player.w>=level.goal) {
-        finishLevel();
-        return;
-    }
-
-    // Camera
-
-    const targetX=player.x-W*.38;
-    cameraX+=(targetX-cameraX)*.10;
-    cameraX=Math.max(0,Math.min(WORLD-W,cameraX));
-
-    const targetY=player.y-H*.55;
-    cameraY+=(targetY-cameraY)*.08;
-    cameraY=Math.max(0,Math.min(FLOOR-H*.8,cameraY));
+function resumeGame(){
+ state="playing";overlay.style.display="none";sound(500);
 }
 
-// --------------------------------------------------
-// GAME FLOW
-// --------------------------------------------------
-
-function updateHUD() {
-    document.getElementById("levelDisplay").textContent =
-        "LEVEL "+(levelIndex+1)+" / 10";
-
-    document.getElementById("coinDisplay").textContent =
-        "🪙 "+totalCoins;
-
-    document.getElementById("deathDisplay").textContent =
-        "Deaths: "+deaths;
+function levelComplete(){
+ state="complete";
+ if(levelIndex+1>unlocked){unlocked=levelIndex+2;save();}
+ if(levelIndex===9){
+  state="victory";
+  screen("YOU WON!","You conquered every world!<br>Coins collected: "+totalRunCoins,
+   button("PLAY AGAIN","startGame()","green")+
+   button("LEVEL SELECT","levelSelect")+
+   button("MAIN MENU","mainMenu"));
+ }else{
+  screen("LEVEL COMPLETE!",levels[levelIndex].name+" conquered!",
+   button("NEXT LEVEL ▶","nextLevel()","green")+
+   button("REPLAY","restartLevel()")+
+   button("LEVEL SELECT","levelSelect()"));
+ }
+ sound(850,.25,"triangle");
 }
 
-function showPanel(title,description,buttons) {
-    const panel=document.getElementById("panel");
-
-    panel.innerHTML=`
-        <h2>${title}</h2>
-        <p class="subtitle">${description}</p>
-        ${buttons}
-    `;
-
-    document.getElementById("overlay").style.display="flex";
+function nextLevel(){
+ levelIndex++;
+ resetPlayer(false);
+ state="playing";
+ overlay.style.display="none";
+ updateHUD();
 }
 
-function startGame() {
-    levelIndex=0;
-    deaths=0;
-    totalCoins=0;
-    particles=[];
-    resetLevelCoins();
-    resetPlayer();
-    updateHUD();
-
-    state="playing";
-
-    document.getElementById("overlay").style.display="none";
-    document.getElementById("hud").style.display="flex";
+function restartLevel(){
+ resetPlayer(false);
+ levels[levelIndex].coins.forEach((c,j)=>{
+  c.got=!!collected[levelIndex+"-"+j];
+ });
+ levels[levelIndex].secrets.forEach(s=>s.found=false);
+ state="playing";overlay.style.display="none";updateHUD();
 }
 
-function pauseGame() {
-    if(state==="playing") {
-        state="paused";
-
-        showPanel(
-            "PAUSED",
-            "Take a break. Your progress is safe.",
-            `
-            <button class="menu-btn" onclick="resumeGame()">▶ RESUME</button>
-            <button class="menu-btn secondary" onclick="restartCurrentLevel()">↻ RESTART LEVEL</button>
-            <button class="menu-btn secondary" onclick="returnMenu()">MAIN MENU</button>
-            `
-        );
-    } else if(state==="paused") {
-        resumeGame();
-    }
+function loadLevel(i){
+ if(i>=unlocked)return;
+ levelIndex=i;
+ resetPlayer(false);
+ levels[i].coins.forEach((c,j)=>c.got=!!collected[i+"-"+j]);
+ levels[i].secrets.forEach(s=>s.found=false);
+ state="playing";hud.style.display="flex";overlay.style.display="none";
+ updateHUD();
 }
 
-function resumeGame() {
-    state="playing";
-    document.getElementById("overlay").style.display="none";
+// ==================================================
+// PLAYER AND CAMERA
+// ==================================================
+
+function resetPlayer(useCheckpoint=true){
+ const l=levels[levelIndex];
+ const start=useCheckpoint?player.checkpoint:{x:45,y:480};
+ player.x=start.x;player.y=start.y;
+ player.vx=0;player.vy=0;player.grounded=false;
+ player.invincible=45;
+ player.checkpoint={x:start.x,y:start.y};
+ checkpointName=useCheckpoint?checkpointName:"NONE";
+ cameraX=0;cameraY=0;
 }
 
-function resetLevelCoins() {
-    const level=levels[levelIndex];
-
-    const taken=level.coins.filter(c=>c.taken).length;
-    totalCoins=Math.max(0,totalCoins-taken);
-
-    level.coins.forEach(c=>c.taken=false);
+function updateHUD(){
+ document.getElementById("levelText").textContent="LEVEL "+(levelIndex+1)+": "+levels[levelIndex].name;
+ document.getElementById("coinText").textContent="COINS: "+wallet;
+ document.getElementById("deathText").textContent="DEATHS: "+deaths;
+ document.getElementById("checkpointText").textContent="CHECKPOINT: "+checkpointName;
 }
 
-function restartCurrentLevel() {
-    resetLevelCoins();
-    resetPlayer();
-    particles=[];
-    updateHUD();
-    resumeGame();
+function die(){
+ deaths++;
+ sound(100,.18);
+ particles.push({x:player.x,y:player.y,color:"#ff6565",life:20});
+ resetPlayer(true);
+ updateHUD();
 }
 
-function finishLevel() {
-    if(state!=="playing") return;
-
-    state="levelComplete";
-
-    const count=levels[levelIndex].coins.filter(c=>c.taken).length;
-
-    if(levelIndex===9) {
-        state="victory";
-
-        showPanel(
-            "YOU DID IT!",
-            `You conquered all 10 levels and collected ${totalCoins} coins!`,
-            `
-            <button class="menu-btn" onclick="playAgain()">↻ PLAY AGAIN</button>
-            <button class="menu-btn secondary" onclick="returnMenu()">MAIN MENU</button>
-            `
-        );
-    } else {
-        showPanel(
-            "LEVEL COMPLETE!",
-            `You collected ${count} coins in ${levels[levelIndex].name}!`,
-            `
-            <button class="menu-btn" onclick="nextLevel()">NEXT LEVEL →</button>
-            <button class="menu-btn secondary" onclick="restartCurrentLevel()">REPLAY LEVEL</button>
-            `
-        );
-    }
+function moveObjects(l){
+ for(const p of l.platforms){
+  if(p.type==="moving"){
+   p.x=p.baseX+Math.sin(time*p.speed)*p.range;
+  }
+  if(p.type==="swing"){
+   p.x=p.baseX+Math.sin(time*.025)*35;
+   p.y=p.baseY+Math.sin(time*.04)*12;
+  }
+ }
+ for(const e of l.enemies){
+  if(!e.alive)continue;
+  e.x+=e.dir*.45;
+  if(e.x<e.min||e.x>e.max)e.dir*=-1;
+ }
 }
 
-function nextLevel() {
-    levelIndex++;
-
-    resetPlayer();
-    resetLevelCoins();
-    particles=[];
-
-    updateHUD();
-
-    state="playing";
-    document.getElementById("overlay").style.display="none";
+function collidePlatform(oldY,l){
+ player.grounded=false;
+ for(const p of l.platforms){
+  if(player.x+player.w>p.x&&player.x<p.x+p.w&&
+     player.y+player.h>p.y&&player.y+player.h<p.y+p.h+Math.max(3,player.vy+2)&&
+     oldY+player.h<=p.y+5&&player.vy>=0){
+   player.y=p.y-player.h;
+   player.vy=0;
+   player.grounded=true;
+  }
+ }
 }
 
-function playAgain() {
-    startGame();
+function updatePlayer(l){
+ if(player.invincible>0)player.invincible--;
+
+ if(keys.left){player.vx=-1.7;player.facing=-1;}
+ else if(keys.right){player.vx=1.7;player.facing=1;}
+ else player.vx*=.75;
+
+ player.x+=player.vx;
+ player.x=Math.max(0,Math.min(WORLD-player.w,player.x));
+
+ // Horizontal collision with platform sides.
+ for(const p of l.platforms){
+  if(player.x+player.w>p.x&&player.x<p.x+p.w&&
+     player.y+player.h>p.y+2&&player.y<p.y+p.h){
+   if(player.vx>0)player.x=p.x-player.w;
+   if(player.vx<0)player.x=p.x+p.w;
+  }
+ }
+
+ let oldY=player.y;
+ player.vy=Math.min(player.vy+GRAVITY,8);
+
+ if(keys.jumpPressed&&player.grounded){
+  player.vy=-5.5;player.grounded=false;
+  sound(420,.08);
+ }
+ keys.jumpPressed=false;
+
+ player.y+=player.vy;
+ collidePlatform(oldY,l);
+
+ // Trampoline bounce
+ for(const t of l.tramps){
+  if(player.x+player.w>t.x&&player.x<t.x+t.w&&
+     player.y+player.h>=t.y&&player.y+player.h<t.y+13&&
+     oldY+player.h<=t.y+5&&player.vy>=0){
+   player.y=t.y-player.h;
+   player.vy=-10.5;
+   player.grounded=false;
+   player.bounce=12;
+   sound(760,.2,"triangle");
+   for(let i=0;i<7;i++)particles.push({
+    x:t.x+12,y:t.y,vx:(Math.random()-.5)*1.5,
+    vy:-Math.random()*2,color:"#a7f17f",life:18
+   });
+  }
+ }
+
+ // Checkpoints
+ for(const cp of l.checkpoints){
+  if(Math.abs(player.x+player.w/2-(cp.x+5))<17&&
+     Math.abs(player.y+player.h-cp.y)<30&&!cp.active){
+   cp.active=true;
+   player.checkpoint={x:cp.x-5,y:cp.y-player.h};
+   checkpointName=cp.name;
+   sound(900,.2,"triangle");
+   for(let i=0;i<12;i++)particles.push({
+    x:cp.x,y:cp.y,vx:(Math.random()-.5)*2,
+    vy:-Math.random()*2,color:"#ffe77d",life:30
+   });
+   updateHUD();
+  }
+ }
+
+ // Enemy collision: jump on enemies to defeat them.
+ for(const e of l.enemies){
+  if(!e.alive)continue;
+  if(player.x+player.w>e.x&&player.x<e.x+e.w&&
+     player.y+player.h>e.y&&player.y<e.y+e.h){
+   if(player.vy>0&&oldY+player.h<e.y+7){
+    e.alive=false;
+    player.vy=-4.5;
+    sound(250,.12);
+    for(let i=0;i<8;i++)particles.push({
+     x:e.x,y:e.y,vx:(Math.random()-.5)*2,
+     vy:-Math.random()*2,color:"#a9ed91",life:22
+    });
+   }else if(player.invincible===0){
+    die();return;
+   }
+  }
+ }
+
+ // Collect coins
+ l.coins.forEach((c,j)=>{
+  if(c.got)return;
+  if(Math.abs(player.x+player.w/2-c.x)<13&&
+     Math.abs(player.y+player.h/2-c.y)<17){
+   c.got=true;
+   wallet++;totalRunCoins++;
+   collected[levelIndex+"-"+j]=true;
+   save();sound(950,.07,"sine");updateHUD();
+   for(let i=0;i<5;i++)particles.push({
+    x:c.x,y:c.y,vx:(Math.random()-.5)*2,
+    vy:-Math.random()*2,color:"#ffe16a",life:20
+   });
+  }
+ });
+
+ // Hidden bonus areas
+ for(const s of l.secrets){
+  if(s.found)continue;
+  if(player.x+player.w>s.x&&player.x<s.x+s.w&&
+     player.y+player.h>s.y&&player.y<s.y+s.h){
+   s.found=true;
+   wallet+=s.coins;
+   totalRunCoins+=s.coins;
+   save();updateHUD();sound(1100,.3,"triangle");
+  }
+ }
+
+ // Falling
+ if(player.y>900){die();return;}
+
+ // Goal at the top of the world
+ if(player.y<l.goal.y&&player.x>l.goal.x-35){
+  levelComplete();return;
+ }
+
+ if(player.grounded&&Math.abs(player.vx)>.1)player.walk+=.22;
+ if(player.bounce>0)player.bounce--;
+
+ cameraX+=(player.x-SW*.43-cameraX)*.12;
+ cameraY+=(player.y-SH*.57-cameraY)*.12;
+ cameraX=Math.max(0,Math.min(WORLD-SW,cameraX));
+ cameraY=Math.min(500,cameraY);
 }
 
-function returnMenu() {
-    state="menu";
+// ==================================================
+// PIXEL ART DRAWING
+// ==================================================
 
-    document.getElementById("hud").style.display="none";
+const themes={
+ meadow:["#75c9ee","#d6f5ff","#5caa70","#317e4d"],
+ forest:["#568d9b","#b2d8bb","#477c58","#23543c"],
+ cave:["#253354","#596e93","#465a72","#283a55"],
+ mushroom:["#85b8d9","#e7e0f6","#598b70","#3b604f"],
+ desert:["#e7a96c","#ffe0a4","#b98551","#8a5d43"],
+ sky:["#63b6ed","#ecf9ff","#9acdd9","#568b9b"],
+ ice:["#76bfe3","#e4faff","#8abdd0","#427b9b"],
+ volcano:["#75515c","#dca16e","#7e5147","#412e38"],
+ castle:["#53618d","#d3c7e9","#70638c","#3e405e"]
+};
 
-    showPanel(
-        "PIXEL QUEST",
-        "Explore beautiful worlds, collect coins, and conquer all 10 levels!",
-        `
-        <button class="menu-btn" onclick="startGame()">▶ PLAY</button>
-        <p class="small">Move: A/D or arrows · Jump: SPACE or W</p>
-        `
-    );
+function rect(x,y,w,h,c){
+ ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);
 }
 
-// --------------------------------------------------
+function drawBackground(theme){
+ const c=themes[theme]||themes.meadow;
+ ctx.fillStyle=c[0];ctx.fillRect(0,0,SW,SH);
+
+ // Stars in cave and night-like worlds
+ if(theme==="cave"||theme==="castle"){
+  for(let i=0;i<40;i++){
+   let x=(i*71-cameraX*.1)%SW;
+   let y=(i*47-cameraY*.08)%SH;
+   rect((x+SW)%SW,(y+SH)%SH,2,2,"#dce8ff");
+  }
+ }
+
+ // Sun
+ if(theme!=="cave"){
+  rect(390,25,18,18,"#fff1a6");
+  rect(386,29,26,10,"#fff1a6");
+ }
+
+ // Far mountains
+ for(let i=0;i<9;i++){
+  let x=((i*100-cameraX*.12)%650+650)%650-80;
+  ctx.fillStyle=c[2];
+  ctx.beginPath();
+  ctx.moveTo(x,SH);
+  ctx.lineTo(x+55,75+(i%3)*22);
+  ctx.lineTo(x+120,SH);
+  ctx.fill();
+ }
+
+ // Clouds
+ for(let i=0;i<7;i++){
+  let x=((i*95-cameraX*.18+time*.12)%600+600)%600-50;
+  let y=28+(i%3)*38;
+  const cloud=theme==="volcano"?"#e4a18a":"#f3ffff";
+  rect(x,y,25,8,cloud);
+  rect(x+5,y-5,15,5,cloud);
+  rect(x+25,y+3,15,5,cloud);
+ }
+}
+
+function drawTree(x,y,scale=1){
+ rect(x-3,y-20*scale,6,20*scale,"#795039");
+ rect(x-12*scale,y-32*scale,24*scale,18*scale,"#318454");
+ rect(x-8*scale,y-39*scale,16*scale,10*scale,"#55b66c");
+ rect(x-7*scale,y-32*scale,4*scale,4*scale,"#8cdb79");
+}
+
+function drawFlower(x,y){
+ const colors=["#ff83bb","#ffe778","#ffffff","#c7a3ff"];
+ let c=colors[Math.floor(x/12)%4];
+ rect(x,y-5,2,5,"#367b4b");
+ rect(x-3,y-9,3,3,c);
+ rect(x+2,y-9,3,3,c);
+ rect(x-1,y-12,3,3,c);
+ rect(x,y-8,3,3,"#ffdc56");
+}
+
+function drawDecoration(l){
+ const c=themes[l.theme]||themes.meadow;
+ for(let i=0;i<22;i++){
+  let x=(i*95-cameraX*.5)%650;
+  if(x<0)x+=650;
+  let y=(i*137-cameraY*.15)%300;
+  if(y<0)y+=300;
+  if(l.theme==="forest"||l.theme==="meadow"||l.theme==="mushroom"){
+   drawTree(x,y+120,.5+(i%3)*.15);
+  }
+ }
+ for(let i=0;i<40;i++){
+  let x=(i*57-cameraX*.85)%SW;
+  if(x<0)x+=SW;
+  let y=(i*91-cameraY*.6)%SH;
+  if(y<0)y+=SH;
+  if(l.theme==="meadow"||l.theme==="mushroom")drawFlower(x,y+5);
+ }
+}
+
+function drawPlatform(p){
+ let x=Math.round(p.x-cameraX);
+ let y=Math.round(p.y-cameraY);
+ if(x+p.w<0||x>SW)return;
+
+ if(p.type==="wood"||p.type==="swing"){
+  rect(x,y,p.w,9,"#855432");
+  rect(x,y,p.w,3,"#d29a57");
+  for(let i=0;i<p.w;i+=12){
+   rect(x+i,y+3,10,5,i%24===0?"#aa7547":"#97643c");
+   rect(x+i+2,y+4,2,2,"#563c2c");
+  }
+  if(p.type==="swing"){
+   rect(x,y-7,3,8,"#d7b579");
+   rect(x+p.w-3,y-7,3,8,"#d7b579");
+  }
+ }else{
+  const colors={
+   grass:["#925b39","#48a75a","#91e477"],
+   stone:["#465c70","#8195a7","#bac8d3"],
+   moving:["#6d8c9c","#a6c9c9","#e2f0d9"]
+  };
+  const a=colors[p.type]||colors.grass;
+  rect(x,y,p.w,9,a[0]);
+  rect(x,y,p.w,3,a[1]);
+  rect(x+3,y,p.w-6,2,a[2]);
+  for(let i=15;i<p.w;i+=25)rect(x+i,y+5,4,2,a[0]);
+ }
+}
+
+function drawTrampoline(t){
+ let x=Math.round(t.x-cameraX),y=Math.round(t.y-cameraY);
+ rect(x,y+5,t.w,4,"#6b3d35");
+ rect(x+3,y,t.w-6,5,"#db526a");
+ rect(x+5,y-2,t.w-10,3,"#ff9fba");
+ rect(x+4,y+5,3,5,"#d4bd79");
+ rect(x+t.w-7,y+5,3,5,"#d4bd79");
+}
+
+function drawCoins(l){
+ l.coins.forEach(c=>{
+  if(c.got)return;
+  let x=Math.round(c.x-cameraX);
+  let y=Math.round(c.y-cameraY+Math.sin(time*.07+c.x)*2);
+  rect(x-3,y-5,7,10,"#c77b20");
+  rect(x-2,y-5,5,8,"#ffe16a");
+  rect(x-1,y-3,2,4,"#fff4b0");
+ });
+}
+
+function drawEnemies(l){
+ for(const e of l.enemies){
+  if(!e.alive)continue;
+  let x=Math.round(e.x-cameraX),y=Math.round(e.y-cameraY);
+  rect(x,y+4,13,9,"#458c64");
+  rect(x+2,y,9,7,"#78c77c");
+  rect(x+3,y+4,2,3,"#182b39");
+  rect(x+9,y+4,2,3,"#182b39");
+  rect(x+2,y+12,3,2,"#2b5548");
+  rect(x+9,y+12,3,2,"#2b5548");
+ }
+}
+
+function drawCheckpoints(l){
+ for(const cp of l.checkpoints){
+  let x=cp.x-cameraX,y=cp.y-cameraY;
+  rect(x,y-28,3,28,"#795139");
+  rect(x+3,y-27,12,8,cp.active?"#a7f17f":"#dfc15c");
+  rect(x+3,y-27,4,4,"#fff0a4");
+ }
+}
+
+function drawHazards(l){
+ for(const s of l.hazards){
+  let x=s.x-cameraX,y=s.y-cameraY;
+  for(let i=0;i<s.w;i+=8){
+   ctx.fillStyle="#e4565a";
+   ctx.beginPath();
+   ctx.moveTo(x+i,y+9);
+   ctx.lineTo(x+i+4,y);
+   ctx.lineTo(x+i+8,y+9);
+   ctx.fill();
+  }
+ }
+}
+
+function drawSecrets(l){
+ for(const s of l.secrets){
+  if(s.found)continue;
+  let x=s.x-cameraX,y=s.y-cameraY;
+  rect(x,y,s.w,s.h,"rgba(0,0,0,.12)");
+  rect(x,y,s.w,3,"#d5bd73");
+  rect(x,y+s.h-3,s.w,3,"#d5bd73");
+  rect(x+s.w/2-4,y+s.h/2-5,8,10,"#e9bc55");
+  rect(x+s.w/2-2,y+s.h/2-2,4,3,"#fff2b0");
+ }
+}
+
+function drawGoal(l){
+ let x=l.goal.x-cameraX,y=l.goal.y-cameraY;
+ rect(x,y,3,28,"#65422d");
+ rect(x+3,y,24,9,"#f3d55c");
+ rect(x+3,y+3,18,3,"#fffaaf");
+}
+
+function drawPlayer(){
+ let x=Math.round(player.x-cameraX),y=Math.round(player.y-cameraY);
+ let skin=skins[selectedSkin];
+ let run=Math.abs(player.vx)>.2&&player.grounded;
+ let step=run?Math.sin(player.walk)*2:0;
+ let jump=!player.grounded;
+
+ if(player.invincible>0&&Math.floor(time/4)%2===0)return;
+
+ // Shadow
+ rect(x+2,y+player.h,10,2,"#344c56");
+
+ // Facing
+ ctx.save();
+ if(player.facing===-1){
+  ctx.translate(x*2+player.w,0);
+  ctx.scale(-1,1);
+  x=player.x-cameraX;
+ }
+ let bob=run?Math.abs(Math.sin(player.walk))*1:0;
+ let leg=jump?-2:step;
+
+ // Backpack
+ rect(x-2,y+7+bob,4,9,skin.accent);
+ // Legs
+ rect(x+3,y+13+bob,3,5+leg,"#604b3a");
+ rect(x+8,y+13+bob,3,5-leg,"#604b3a");
+ rect(x+2,y+17+bob+leg,4,2,"#352f38");
+ rect(x+8,y+17+bob-leg,4,2,"#352f38");
+ // Body
+ rect(x+2,y+6+bob,10,9,skin.accent);
+ rect(x+3,y+7+bob,8,6,skin.color);
+ // Arms
+ rect(x,y+8+bob,3,6,"#e9b88b");
+ rect(x+11,y+8+bob,3,6,"#e9b88b");
+ // Head
+ rect(x+2,y,10,8,"#f1c69a");
+ rect(x+1,y-2,11,4,"#70492f");
+ rect(x+2,y-3,8,3,"#70492f");
+ // Eye
+ rect(x+9,y+3,2,2,"#253445");
+ // Face detail
+ rect(x+10,y+5,2,1,"#bd735a");
+ ctx.restore();
+}
+
+// ==================================================
+// PARTICLES AND RENDERING
+// ==================================================
+
+function updateParticles(){
+ for(let i=particles.length-1;i>=0;i--){
+  let p=particles[i];
+  p.x+=p.vx||0;p.y+=p.vy||0;p.vy=(p.vy||0)+.04;p.life--;
+  if(p.life<=0)particles.splice(i,1);
+ }
+}
+
+function drawParticles(){
+ particles.forEach(p=>{
+  rect(p.x-cameraX,p.y-cameraY,2,2,p.color);
+ });
+}
+
+function render(){
+ const l=levels[levelIndex];
+ drawBackground(l.theme);
+ drawDecoration(l);
+
+ ctx.save();
+
+ // Platforms
+ l.platforms.forEach(drawPlatform);
+
+ // Objects
+ drawHazards(l);
+ drawSecrets(l);
+ drawTrampolines(l);
+ drawCheckpoints(l);
+ drawEnemies(l);
+ drawCoins(l);
+ drawGoal(l);
+ drawParticles();
+ drawPlayer();
+
+ ctx.restore();
+
+ // Level progress bar
+ rect(5,SH-7,SW-10,3,"#253d4d");
+ rect(5,SH-7,(SW-10)*Math.max(0,Math.min(1,(500-player.y)/1300)),3,"#a7f17f");
+
+ // Secret hint
+ if(l.secrets.some(s=>!s.found&&player.x+player.w>s.x&&player.x<s.x+s.w&&player.y+player.h>s.y&&player.y<s.y+s.h)){
+  rect(135,12,210,20,"#344e61");
+  ctx.fillStyle="#fff1a4";ctx.font="8px monospace";
+  ctx.fillText("SECRET FOUND! BONUS COINS!",145,25);
+ }
+}
+
+// ==================================================
 // INPUT
-// --------------------------------------------------
+// ==================================================
 
 addEventListener("keydown",e=>{
-    if(["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code)) {
-        e.preventDefault();
-    }
-
-    if(e.code==="ArrowLeft"||e.code==="KeyA") keys.left=true;
-    if(e.code==="ArrowRight"||e.code==="KeyD") keys.right=true;
-
-    if(
-        e.code==="Space"||
-        e.code==="ArrowUp"||
-        e.code==="KeyW"
-    ) {
-        if(!keys.jump) keys.jumpPressed=true;
-        keys.jump=true;
-    }
-
-    if(e.code==="Escape") pauseGame();
-
-    if(e.code==="Enter" && state==="menu") startGame();
+ if(["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code))e.preventDefault();
+ if(e.code==="ArrowLeft"||e.code==="KeyA")keys.left=true;
+ if(e.code==="ArrowRight"||e.code==="KeyD")keys.right=true;
+ if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){
+  if(!keys.jump)keys.jumpPressed=true;
+  keys.jump=true;
+ }
+ if(e.code==="Escape")pauseGame();
 });
 
 addEventListener("keyup",e=>{
-    if(e.code==="ArrowLeft"||e.code==="KeyA") keys.left=false;
-    if(e.code==="ArrowRight"||e.code==="KeyD") keys.right=false;
-
-    if(
-        e.code==="Space"||
-        e.code==="ArrowUp"||
-        e.code==="KeyW"
-    ) keys.jump=false;
+ if(e.code==="ArrowLeft"||e.code==="KeyA")keys.left=false;
+ if(e.code==="ArrowRight"||e.code==="KeyD")keys.right=false;
+ if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keys.jump=false;
 });
 
-function bindTouch(id,key) {
-    const button=document.getElementById(id);
-
-    button.addEventListener("pointerdown",e=>{
-        e.preventDefault();
-
-        if(key==="jump") {
-            if(!keys.jump) keys.jumpPressed=true;
-            keys.jump=true;
-        } else {
-            keys[key]=true;
-        }
-
-        button.setPointerCapture(e.pointerId);
-    });
-
-    function release(e) {
-        e.preventDefault();
-        keys[key]=false;
-    }
-
-    button.addEventListener("pointerup",release);
-    button.addEventListener("pointercancel",release);
-    button.addEventListener("lostpointercapture",release);
+function bindTouch(id,key){
+ const b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  if(key==="jump"){
+   if(!keys.jump)keys.jumpPressed=true;
+   keys.jump=true;
+  }else keys[key]=true;
+  b.setPointerCapture(e.pointerId);
+ });
+ const release=e=>{
+  e.preventDefault();
+  keys[key]=false;
+ };
+ b.addEventListener("pointerup",release);
+ b.addEventListener("pointercancel",release);
+ b.addEventListener("lostpointercapture",release);
 }
-
 bindTouch("leftBtn","left");
 bindTouch("rightBtn","right");
 bindTouch("jumpBtn","jump");
 
-// --------------------------------------------------
-// MAIN DRAW
-// --------------------------------------------------
+// ==================================================
+// MAIN LOOP
+// ==================================================
 
-function drawGoal(level) {
-    const x=level.goal-cameraX;
+function loop(){
+ time++;
 
-    // Finish post
+ if(state==="playing"){
+  const l=levels[levelIndex];
+  moveObjects(l);
+  updatePlayer(l);
+  updateParticles();
+  music();
+  render();
+ }else if(state==="paused"||state==="complete"||state==="victory"){
+  render();
+ }else{
+  cameraX=0;cameraY=0;
+  drawBackground("meadow");
+  const l=levels[0];
+  l.platforms.slice(0,5).forEach(drawPlatform);
+  player.x=160+Math.sin(time*.025)*15;
+  player.y=480;
+  drawPlayer();
+ }
 
-    ctx.fillStyle="#634a37";
-    ctx.fillRect(x,level.platforms[0].y-105-cameraY,10,105);
-
-    // Flag
-
-    ctx.fillStyle="#ffdf67";
-    ctx.beginPath();
-    ctx.moveTo(x+10,level.platforms[0].y-105-cameraY);
-    ctx.lineTo(x+90,level.platforms[0].y-82-cameraY);
-    ctx.lineTo(x+10,level.platforms[0].y-58-cameraY);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle="#fff5be";
-    ctx.font="bold 15px Arial";
-    ctx.fillText("FINISH",x-4,level.platforms[0].y-117-cameraY);
+ requestAnimationFrame(loop);
 }
 
-function drawGame() {
-    const level=levels[levelIndex];
-
-    ctx.clearRect(0,0,W,H);
-
-    drawBackground(level.theme);
-
-    ctx.save();
-
-    drawDecorations(level.theme);
-
-    for(const p of level.platforms) {
-        drawPlatform(p);
-    }
-
-    drawHazards(level);
-    drawCoins(level);
-    drawGoal(level);
-
-    drawParticles();
-
-    // Blink while invincible
-
-    if(player.invincible===0 || Math.floor(time/5)%2===0) {
-        drawPlayer();
-    }
-
-    ctx.restore();
-}
-
-function loop() {
-    time++;
-
-    if(state==="playing") {
-        const level=levels[levelIndex];
-
-        updatePlayer(level);
-        updateParticles();
-    }
-
-    if(state==="playing"||state==="paused"||state==="levelComplete"||state==="victory") {
-        drawGame();
-    } else {
-        // Animated background on menu
-
-        cameraX=0;
-        cameraY=0;
-
-        const menuLevel=levels[0];
-        drawBackground("meadow");
-
-        ctx.save();
-        drawDecorations("meadow");
-        drawPlatform(platform(0,FLOOR,WORLD));
-        ctx.restore();
-
-        // Menu character
-
-        if(state==="menu") {
-            player.x=180;
-            player.y=FLOOR-player.h;
-            drawPlayer();
-        }
-    }
-
-    requestAnimationFrame(loop);
-}
-
-updateHUD();
+// Initialize
+mainMenu();
 loop();
 
 </script>
