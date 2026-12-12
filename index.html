@@ -1,0 +1,888 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Quest</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #10182a;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 1000px;
+    padding: 15px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+}
+
+h1 {
+    font-size: 25px;
+    color: #65e6a3;
+}
+
+.stats {
+    display: flex;
+    gap: 15px;
+    font-size: 14px;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #87ceeb;
+    border: 4px solid #34445d;
+    border-radius: 8px;
+    image-rendering: pixelated;
+}
+
+.info {
+    text-align: center;
+    color: #aabbd3;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 15px;
+    user-select: none;
+    touch-action: none;
+}
+
+.control-btn {
+    width: 65px;
+    height: 55px;
+    border: none;
+    border-radius: 10px;
+    background: #34445d;
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.control-btn:active {
+    background: #65e6a3;
+    color: #10182a;
+}
+
+#jump {
+    background: #238c63;
+    width: 100px;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.actions button {
+    padding: 9px 17px;
+    border: none;
+    border-radius: 7px;
+    background: #34445d;
+    color: white;
+    cursor: pointer;
+}
+
+.actions button:hover {
+    background: #4c6385;
+}
+
+@media (max-width: 500px) {
+    .stats {
+        font-size: 11px;
+        gap: 8px;
+    }
+
+    h1 {
+        font-size: 19px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-container">
+
+    <div class="header">
+        <h1>PIXEL QUEST</h1>
+        <div class="stats">
+            <span id="levelText">Level 1 / 10</span>
+            <span id="deathText">Deaths: 0</span>
+        </div>
+    </div>
+
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div class="info">
+        Move: A / D or Arrow Keys &nbsp; | &nbsp;
+        Jump: SPACE, W or UP
+    </div>
+
+    <div class="controls">
+        <button class="control-btn" id="left">←</button>
+        <button class="control-btn" id="right">→</button>
+        <button class="control-btn" id="jump">JUMP</button>
+    </div>
+
+    <div class="actions">
+        <button onclick="restartLevel()">Restart Level</button>
+        <button onclick="togglePause()">Pause</button>
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+const WORLD_WIDTH = 1800;
+
+let currentLevel = 0;
+let deaths = 0;
+let paused = false;
+let completed = false;
+let cameraX = 0;
+let frame = 0;
+
+const keys = {
+    left: false,
+    right: false,
+    jump: false
+};
+
+const player = {
+    x: 50,
+    y: 400,
+    w: 30,
+    h: 40,
+    vx: 0,
+    vy: 0,
+    speed: 4.2,
+    jumpPower: 12.5,
+    grounded: false,
+    color: "#ffca58"
+};
+
+// Each level contains platforms and hazards.
+// Platforms use x, y, width and height.
+
+function platform(x, y, w, h = 30) {
+    return { x, y, w, h };
+}
+
+function spike(x, y, w = 42) {
+    return { x, y, w, h: 30 };
+}
+
+const levels = [
+
+{
+    name: "First Steps",
+    platforms: [
+        platform(0,490,600),
+        platform(700,490,1100),
+        platform(220,400,130),
+        platform(430,340,130),
+        platform(800,410,150),
+        platform(1100,360,150)
+    ],
+    hazards: [spike(530,460)],
+    goal: 1690
+},
+
+{
+    name: "The Gaps",
+    platforms: [
+        platform(0,490,300),
+        platform(410,490,280),
+        platform(800,490,300),
+        platform(1210,490,590),
+        platform(280,390,130),
+        platform(570,370,130),
+        platform(900,390,150),
+        platform(1200,370,140)
+    ],
+    hazards: [spike(190,460),spike(560,460),spike(1000,460)],
+    goal: 1690
+},
+
+{
+    name: "High Ground",
+    platforms: [
+        platform(0,490,500),
+        platform(620,490,450),
+        platform(1200,490,600),
+        platform(230,400,130),
+        platform(420,330,130),
+        platform(650,400,130),
+        platform(850,320,130),
+        platform(1100,390,130),
+        platform(1350,320,160)
+    ],
+    hazards: [spike(380,460),spike(880,460),spike(1450,290)],
+    goal: 1690
+},
+
+{
+    name: "Spike Valley",
+    platforms: [
+        platform(0,490,350),
+        platform(500,490,350),
+        platform(1000,490,300),
+        platform(1450,490,350),
+        platform(270,380,130),
+        platform(570,350,130),
+        platform(850,380,130),
+        platform(1100,330,130),
+        platform(1370,380,130)
+    ],
+    hazards: [
+        spike(160,460,60),
+        spike(580,460,60),
+        spike(1080,460,60),
+        spike(1530,460,60)
+    ],
+    goal: 1690
+},
+
+{
+    name: "Sky Bridges",
+    platforms: [
+        platform(0,490,260),
+        platform(400,490,250),
+        platform(800,490,250),
+        platform(1200,490,600),
+        platform(240,390,130),
+        platform(470,310,130),
+        platform(700,390,130),
+        platform(920,300,130),
+        platform(1150,390,130),
+        platform(1370,300,150)
+    ],
+    hazards: [spike(150,460),spike(510,460),spike(900,460)],
+    goal: 1690
+},
+
+{
+    name: "Narrow Paths",
+    platforms: [
+        platform(0,490,240),
+        platform(350,490,180),
+        platform(650,490,180),
+        platform(950,490,180),
+        platform(1250,490,550),
+        platform(220,390,100),
+        platform(430,330,100),
+        platform(680,390,100),
+        platform(930,330,100),
+        platform(1190,390,100),
+        platform(1400,330,140)
+    ],
+    hazards: [
+        spike(100,460),
+        spike(410,460),
+        spike(710,460),
+        spike(1010,460)
+    ],
+    goal: 1690
+},
+
+{
+    name: "The Climb",
+    platforms: [
+        platform(0,490,260),
+        platform(360,430,150),
+        platform(580,370,150),
+        platform(800,310,150),
+        platform(1030,250,150),
+        platform(1260,310,150),
+        platform(1480,400,320),
+        platform(250,490,110)
+    ],
+    hazards: [spike(100,460),spike(1530,370)],
+    goal: 1690
+},
+
+{
+    name: "Broken World",
+    platforms: [
+        platform(0,490,200),
+        platform(300,490,180),
+        platform(570,490,170),
+        platform(830,490,170),
+        platform(1100,490,180),
+        platform(1400,490,400),
+        platform(180,390,110),
+        platform(390,320,110),
+        platform(620,390,110),
+        platform(850,310,110),
+        platform(1080,390,110),
+        platform(1310,320,110)
+    ],
+    hazards: [
+        spike(90,460),
+        spike(340,460),
+        spike(620,460),
+        spike(880,460),
+        spike(1150,460)
+    ],
+    goal: 1690
+},
+
+{
+    name: "Almost There",
+    platforms: [
+        platform(0,490,250),
+        platform(390,490,180),
+        platform(700,490,180),
+        platform(1010,490,180),
+        platform(1320,490,480),
+        platform(220,380,110),
+        platform(440,310,110),
+        platform(670,370,110),
+        platform(890,290,110),
+        platform(1120,370,110),
+        platform(1350,300,110),
+        platform(1550,380,110)
+    ],
+    hazards: [
+        spike(110,460),
+        spike(450,460),
+        spike(760,460),
+        spike(1080,460),
+        spike(1420,460)
+    ],
+    goal: 1690
+},
+
+{
+    name: "The Final Challenge",
+    platforms: [
+        platform(0,490,180),
+        platform(300,490,170),
+        platform(590,490,170),
+        platform(880,490,170),
+        platform(1170,490,170),
+        platform(1470,490,330),
+        platform(160,380,100),
+        platform(350,310,100),
+        platform(560,370,100),
+        platform(770,290,100),
+        platform(980,360,100),
+        platform(1200,280,100),
+        platform(1400,360,100),
+        platform(1550,300,110)
+    ],
+    hazards: [
+        spike(50,460),
+        spike(350,460),
+        spike(640,460),
+        spike(930,460),
+        spike(1220,460),
+        spike(1520,460)
+    ],
+    goal: 1690
+}
+
+];
+
+// Load saved progress
+
+let savedLevel = Number(localStorage.getItem("pixelQuestLevel") || 0);
+
+if (savedLevel >= 0 && savedLevel < 10) {
+    currentLevel = savedLevel;
+}
+
+// Reset player
+
+function resetPlayer() {
+    player.x = 50;
+    player.y = 400;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    cameraX = 0;
+}
+
+// Restart current level
+
+function restartLevel() {
+    resetPlayer();
+    completed = false;
+}
+
+// Die and respawn
+
+function die() {
+    deaths++;
+    resetPlayer();
+    updateUI();
+}
+
+// Update interface
+
+function updateUI() {
+    document.getElementById("levelText").textContent =
+        "Level " + (currentLevel + 1) + " / 10";
+
+    document.getElementById("deathText").textContent =
+        "Deaths: " + deaths;
+}
+
+// Next level
+
+function nextLevel() {
+    if (currentLevel < 9) {
+        currentLevel++;
+        localStorage.setItem("pixelQuestLevel", currentLevel);
+        resetPlayer();
+    } else {
+        completed = true;
+        localStorage.setItem("pixelQuestLevel", 0);
+    }
+
+    updateUI();
+}
+
+// Pause
+
+function togglePause() {
+    paused = !paused;
+}
+
+// Keyboard controls
+
+document.addEventListener("keydown", e => {
+    if (["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code)) {
+        e.preventDefault();
+    }
+
+    if (e.code === "ArrowLeft" || e.code === "KeyA")
+        keys.left = true;
+
+    if (e.code === "ArrowRight" || e.code === "KeyD")
+        keys.right = true;
+
+    if (
+        e.code === "Space" ||
+        e.code === "ArrowUp" ||
+        e.code === "KeyW"
+    ) {
+        keys.jump = true;
+    }
+
+    if (e.code === "Escape") togglePause();
+});
+
+document.addEventListener("keyup", e => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA")
+        keys.left = false;
+
+    if (e.code === "ArrowRight" || e.code === "KeyD")
+        keys.right = false;
+
+    if (
+        e.code === "Space" ||
+        e.code === "ArrowUp" ||
+        e.code === "KeyW"
+    ) {
+        keys.jump = false;
+    }
+});
+
+// Touchscreen controls
+
+function bindButton(id, key) {
+    const button = document.getElementById(id);
+
+    button.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        keys[key] = true;
+        button.setPointerCapture(e.pointerId);
+    });
+
+    const release = e => {
+        e.preventDefault();
+        keys[key] = false;
+    };
+
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+}
+
+bindButton("left", "left");
+bindButton("right", "right");
+bindButton("jump", "jump");
+
+// Physics and collision detection
+
+function update() {
+    if (paused || completed) return;
+
+    const level = levels[currentLevel];
+
+    // Movement
+
+    if (keys.left) {
+        player.vx = -player.speed;
+    } else if (keys.right) {
+        player.vx = player.speed;
+    } else {
+        player.vx *= 0.75;
+    }
+
+    player.x += player.vx;
+
+    // World boundaries
+
+    player.x = Math.max(0, Math.min(
+        WORLD_WIDTH - player.w,
+        player.x
+    ));
+
+    // Horizontal collision
+
+    for (const p of level.platforms) {
+        if (
+            player.x < p.x + p.w &&
+            player.x + player.w > p.x &&
+            player.y < p.y + p.h &&
+            player.y + player.h > p.y
+        ) {
+            if (player.vx > 0)
+                player.x = p.x - player.w;
+            else if (player.vx < 0)
+                player.x = p.x + p.w;
+        }
+    }
+
+    // Gravity
+
+    player.vy += 0.55;
+    player.vy = Math.min(player.vy, 14);
+
+    // Jump
+
+    if (keys.jump && player.grounded) {
+        player.vy = -player.jumpPower;
+        player.grounded = false;
+    }
+
+    player.y += player.vy;
+    player.grounded = false;
+
+    // Vertical collision
+
+    for (const p of level.platforms) {
+        if (
+            player.x < p.x + p.w &&
+            player.x + player.w > p.x &&
+            player.y < p.y + p.h &&
+            player.y + player.h > p.y
+        ) {
+            if (player.vy > 0) {
+                player.y = p.y - player.h;
+                player.vy = 0;
+                player.grounded = true;
+            } else if (player.vy < 0) {
+                player.y = p.y + p.h;
+                player.vy = 0;
+            }
+        }
+    }
+
+    // Hazard collision
+
+    for (const s of level.hazards) {
+        if (
+            player.x + player.w > s.x + 5 &&
+            player.x < s.x + s.w - 5 &&
+            player.y + player.h > s.y + 8 &&
+            player.y < s.y + s.h
+        ) {
+            die();
+            return;
+        }
+    }
+
+    // Falling off map
+
+    if (player.y > H + 100) {
+        die();
+        return;
+    }
+
+    // Finish level
+
+    if (player.x + player.w >= level.goal) {
+        nextLevel();
+        return;
+    }
+
+    // Camera follows player
+
+    cameraX = Math.max(0, Math.min(
+        WORLD_WIDTH - W,
+        player.x - W * 0.35
+    ));
+
+    frame++;
+}
+
+// Draw background
+
+function drawBackground() {
+    ctx.fillStyle = "#87ceeb";
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun
+
+    ctx.fillStyle = "#ffe88b";
+    ctx.beginPath();
+    ctx.arc(790, 90, 45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clouds
+
+    for (let i = 0; i < 7; i++) {
+        let x = ((i * 290 - cameraX * 0.3) % 1100 + 1100) % 1100;
+
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.beginPath();
+        ctx.arc(x, 100 + (i % 3) * 45, 22, 0, Math.PI * 2);
+        ctx.arc(x + 25, 90 + (i % 3) * 45, 28, 0, Math.PI * 2);
+        ctx.arc(x + 50, 100 + (i % 3) * 45, 22, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Distant hills
+
+    ctx.fillStyle = "#70b78c";
+
+    for (let i = 0; i < 8; i++) {
+        let x = ((i * 280 - cameraX * 0.5) % 1300 + 1300) % 1300;
+
+        ctx.beginPath();
+        ctx.arc(x, 520, 140, Math.PI, 0);
+        ctx.fill();
+    }
+}
+
+// Draw platforms
+
+function drawPlatforms(level) {
+    for (const p of level.platforms) {
+        let x = p.x - cameraX;
+
+        if (x + p.w < 0 || x > W) continue;
+
+        // Dirt
+
+        ctx.fillStyle = "#93613e";
+        ctx.fillRect(x, p.y, p.w, p.h);
+
+        // Grass
+
+        ctx.fillStyle = "#45b957";
+        ctx.fillRect(x, p.y, p.w, 9);
+
+        // Grass details
+
+        ctx.fillStyle = "#76e36e";
+
+        for (let i = 0; i < p.w; i += 35) {
+            ctx.fillRect(x + i, p.y, 15, 4);
+        }
+
+        // Dirt details
+
+        ctx.fillStyle = "#70482e";
+
+        for (let i = 15; i < p.w; i += 45) {
+            ctx.fillRect(x + i, p.y + 19, 8, 5);
+        }
+    }
+}
+
+// Draw spikes
+
+function drawSpikes(level) {
+    for (const s of level.hazards) {
+        let x = s.x - cameraX;
+
+        if (x + s.w < 0 || x > W) continue;
+
+        ctx.fillStyle = "#e64b4b";
+
+        let count = Math.ceil(s.w / 20);
+
+        for (let i = 0; i < count; i++) {
+            let sx = x + i * 20;
+
+            ctx.beginPath();
+            ctx.moveTo(sx, s.y + s.h);
+            ctx.lineTo(sx + 10, s.y);
+            ctx.lineTo(sx + 20, s.y + s.h);
+            ctx.fill();
+        }
+    }
+}
+
+// Draw goal
+
+function drawGoal(level) {
+    let x = level.goal - cameraX;
+
+    ctx.fillStyle = "#493b70";
+    ctx.fillRect(x, 350, 12, 140);
+
+    ctx.fillStyle = "#ffe15a";
+    ctx.beginPath();
+    ctx.moveTo(x + 12, 350);
+    ctx.lineTo(x + 85, 370);
+    ctx.lineTo(x + 12, 395);
+    ctx.closePath();
+    ctx.fill();
+}
+
+// Draw player
+
+function drawPlayer() {
+    let x = player.x - cameraX;
+
+    // Shadow
+
+    ctx.fillStyle = "rgba(0,0,0,0.15)";
+    ctx.fillRect(x + 2, player.y + player.h, 27, 5);
+
+    // Body
+
+    ctx.fillStyle = player.color;
+    ctx.fillRect(x, player.y, player.w, player.h);
+
+    // Face
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x + 17, player.y + 8, 7, 7);
+
+    ctx.fillStyle = "#25364b";
+    ctx.fillRect(x + 21, player.y + 10, 3, 4);
+
+    // Feet
+
+    ctx.fillStyle = "#e49a38";
+    ctx.fillRect(x + 2, player.y + 34, 11, 6);
+    ctx.fillRect(x + 18, player.y + 34, 11, 6);
+
+    // Animation
+
+    if (Math.abs(player.vx) > 0.5 && player.grounded) {
+        let offset = Math.sin(frame * 0.3) * 3;
+        ctx.fillRect(x + 3, player.y + 39, 9, 3 + offset);
+        ctx.fillRect(x + 18, player.y + 39, 9, 3 - offset);
+    }
+}
+
+// Main rendering
+
+function draw() {
+    const level = levels[currentLevel];
+
+    drawBackground();
+    drawPlatforms(level);
+    drawSpikes(level);
+    drawGoal(level);
+    drawPlayer();
+
+    // Level label
+
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(15, 15, 190, 35);
+
+    ctx.fillStyle = "white";
+    ctx.font = "bold 16px Arial";
+    ctx.fillText(level.name, 27, 38);
+
+    if (paused) {
+        drawOverlay("PAUSED", "Press ESC or Pause to continue");
+    }
+
+    if (completed) {
+        drawOverlay("YOU WIN!", "You completed all 10 levels!");
+    }
+}
+
+function drawOverlay(title, subtitle) {
+    ctx.fillStyle = "rgba(10,20,40,0.75)";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "#65e6a3";
+    ctx.font = "bold 55px Arial";
+    ctx.fillText(title, W / 2, 235);
+
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.fillText(subtitle, W / 2, 285);
+
+    if (completed) {
+        ctx.font = "18px Arial";
+        ctx.fillText("Refresh to play again!", W / 2, 330);
+    }
+
+    ctx.textAlign = "left";
+}
+
+// Game loop
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+updateUI();
+gameLoop();
+
+</script>
+
+</body>
+</html>
